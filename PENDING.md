@@ -44,6 +44,8 @@ Code fixes
 33. [x] (fixed 2026-12-14) **NSE prices silently stopped 2026-12-05..12-11.** GitHub fires the 19:00 IST sync
     cron 8–15 h late, often past UTC midnight, so the step asked NSE for an unpublished "today", got 404 on both
     files and read green. Sync now catches up the last 10 sessions via `backfillPrices`; gap backfilled on prod.
+35. [x] (2026-12-14) INDmoney's consent page grants `insights:write` unasked; login refused it. Owner accepted
+    it: `INDMONEY_ACCEPTED_SCOPES` (indmoney.ts). Still requests `portfolio:read` only; `save_analysis` never called.
 34. [ ] **INDmoney login lasts ~30 days.** Logged in 2026-11-12 07:00 UTC; refresh refused from 2026-12-13
     ("refresh token does not exist"). Owner re-runs `pnpm indmoney:login` (OTP + MPIN). Open: Telegram
     reminder ~day 27 after each `oauth AUTHORIZED` audit row — owner to decide.

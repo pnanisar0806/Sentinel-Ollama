@@ -75,6 +75,15 @@ interface RemoteHolding {
 export const ASSET_TYPES = ['IND_STOCK', 'MF', 'US_STOCK', 'BOND', 'EPF', 'SA'] as const;
 
 /**
+ * Scopes a stored INDmoney token may carry. Sentinel REQUESTS `portfolio:read` only, but
+ * INDmoney's consent page sometimes grants `insights:write` unasked (2026-11-12, 2026-12-14).
+ * Owner accepted it (2026-12-14): it lets a client save analysis notes to INDmoney, not
+ * place or change orders, and the `allowedTools` list in sync.ts still names read tools
+ * only, so Sentinel never calls a write tool with it. Any other extra scope is refused.
+ */
+export const INDMONEY_ACCEPTED_SCOPES = ['portfolio:read', 'insights:write'] as const;
+
+/**
  * Keyed on the `asset_type` each ROW carries, which is not always the argument that
  * fetched it — asking for IND_STOCK returns rows stamped `STOCK`.
  *

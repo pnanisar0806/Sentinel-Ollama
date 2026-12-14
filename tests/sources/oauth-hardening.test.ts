@@ -147,3 +147,12 @@ describe('client secret round-trips through real encryption', () => {
       .toBe(false);
   });
 });
+
+describe('INDmoney accepted scopes (owner 2026-12-14)', () => {
+  it('accepts the unasked insights:write grant INDmoney sometimes adds, and nothing else extra', async () => {
+    const { INDMONEY_ACCEPTED_SCOPES } = await import('../../src/sources/indmoney.js');
+    expect(() => assertGrantedScope('portfolio:read insights:write', INDMONEY_ACCEPTED_SCOPES)).not.toThrow();
+    expect(() => assertGrantedScope('portfolio:read trade:write', INDMONEY_ACCEPTED_SCOPES)).toThrow(/trade:write/);
+    expect(() => assertGrantedScope('portfolio:read market:read', INDMONEY_ACCEPTED_SCOPES)).toThrow(/market:read/);
+  });
+});

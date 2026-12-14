@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { openDb } from '../db/client.js';
 import { runMigrations } from '../db/migrate.js';
 import { loadEnv } from '../config/env.js';
+import { INDMONEY_ACCEPTED_SCOPES } from '../sources/indmoney.js';
 import {
   assertGrantedScope,
   authorizeUrl, discoverMetadata, exchangeCode, loadClientSecret, pkcePair, registerClient, saveTokens, saveClientSecret,
@@ -129,7 +130,7 @@ const tokens = await exchangeCode(md, {
 // Before it is stored: a token carrying more authority than we asked for is refused
 // outright rather than encrypted and kept. Read-only is only "enforced by scope" if
 // something actually checks the scope.
-assertGrantedScope(tokens.scope, SCOPES);
+assertGrantedScope(tokens.scope, INDMONEY_ACCEPTED_SCOPES);
 await saveTokens(db, 'indmoney', tokens, key);
 await db.query(
   `insert into audit_log (entity, entity_id, action, actor, payload)

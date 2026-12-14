@@ -128,6 +128,21 @@ describe('the OAuth INDmoney path is reachable from the entrypoint', () => {
       expect(source, `sync.ts names ${forbidden}`).not.toContain(forbidden);
     }
   });
+
+  it('never calls the insights:write tool, though the token may now carry that scope', () => {
+    // Owner 2026-12-14 accepted the unasked `insights:write` grant (INDMONEY_ACCEPTED_SCOPES).
+    // The scope is tolerated, never used: `save_analysis` is its write tool and must stay
+    // out of every client Sentinel builds.
+    for (const file of ['src/jobs/sync.ts', 'src/jobs/build-mf-universe.ts', 'src/sources/indmoney.ts']) {
+      expect(readFileSync(file, 'utf8'), `${file} names save_analysis`).not.toContain('save_analysis');
+    }
+  });
+
+  it('login still REQUESTS portfolio:read only; insights:write is only accepted', () => {
+    const login = readFileSync('src/jobs/indmoney-login.ts', 'utf8');
+    expect(login).toMatch(/const SCOPES = \['portfolio:read'\];/);
+    expect(login).toMatch(/assertGrantedScope\(tokens\.scope, INDMONEY_ACCEPTED_SCOPES\)/);
+  });
 });
 
 /**

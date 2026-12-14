@@ -6,7 +6,7 @@ import { persistSchedules } from '../domain/loans.js';
 import { installIps } from '../domain/ips.js';
 import { persistVests, projectVests } from '../domain/rsu.js';
 import { FIDELITY_SOURCE } from '../seed/seed-rsu-actual.js';
-import { FileIndmoneySource, RemoteIndmoneySource, type SipRow } from '../sources/indmoney.js';
+import { FileIndmoneySource, RemoteIndmoneySource, INDMONEY_ACCEPTED_SCOPES, type SipRow } from '../sources/indmoney.js';
 import { persistSipSnapshot } from '../domain/sips.js';
 import { McpClient } from '../sources/mcp-client.js';
 import { fetchBalanceSnapshot } from '../sources/balances.js';
@@ -43,7 +43,6 @@ export const ENV_PURPOSES: Purpose[] = [];
 
 const INDMONEY_ISSUER = 'https://mcp.indmoney.com';
 const INDMONEY_MCP_URL = 'https://mcp.indmoney.com/mcp';
-const INDMONEY_SCOPES = ['portfolio:read'] as const;
 
 /** What the FX step returns. Injected so the sync is testable without a network. */
 type FxFetcher = () => Promise<{ rate: number; asOf: string; source: string }>;
@@ -257,7 +256,7 @@ export async function indmoneySource(
         'get_mf_by_category', 'mf_sips',
       ],
       getToken: () => ensureAccessToken(db, 'indmoney', {
-        md, clientId: registration.client_id, key, allowedScopes: INDMONEY_SCOPES,
+        md, clientId: registration.client_id, key, allowedScopes: INDMONEY_ACCEPTED_SCOPES,
         ...(clientSecret ? { clientSecret } : {}),
       }),
     });
