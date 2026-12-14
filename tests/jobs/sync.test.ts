@@ -148,17 +148,34 @@ describe('EOD quote steps (Phase 1 Task 13)', () => {
   });
 
   it('does not ask NSE for a weekend', async () => {
-    let asked = false;
+    const asked: string[] = [];
     const result = await runSync(db, {
       now: '2026-09-13T12:00:00Z', // a Sunday
       sources: [],
-      fetchPrices: async () => {
-        asked = true;
+      fetchPrices: async (day) => {
+        asked.push(day);
         return { equity: [], index: [] };
       },
     });
-    expect(asked).toBe(false);
+    // A Sunday run still catches up the week's sessions, but never asks for Sat or Sun.
+    expect(asked).not.toContain('2026-09-13');
+    expect(asked).not.toContain('2026-09-12');
     expect(result.synced).toContain('nse-bhavcopy');
+  });
+
+  it('catches up the sessions a late run missed (GitHub fires the 19:00 IST cron hours late)', async () => {
+    // Fired after UTC midnight: "today" is unpublished, yesterday was never fetched.
+    await db.query(`update instruments set isin = $1 where id = 'NSE:RPOWER'`, [equityRow.isin]);
+    const result = await runSync(db, {
+      now: '2026-09-16T01:00:00Z', // 2026-09-14 is an NSE holiday (Ganesh Chaturthi)
+      sources: [],
+      fetchPrices: async (day) => day === '2026-09-15'
+        ? { equity: [{ ...equityRow, tradeDate: day }], index: [{ seriesCode: 'NIFTY 500', close: 24000.5, tradeDate: day }] }
+        : { equity: [], index: [] },
+    });
+    expect(result.synced).toContain('nse-bhavcopy');
+    const rows = await db.query<{ d: string }>(`select trade_date::text as d from prices_eod where instrument_id = 'NSE:RPOWER'`);
+    expect(rows.map((r) => r.d)).toContain('2026-09-15');
   });
 
   it('raises a SYNC_FAILURE when the download itself fails', async () => {

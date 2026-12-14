@@ -887,6 +887,13 @@ it overstates flow closure ~1/max (biased toward REDIRECT, away from sales). Not
 
 ## Gotchas learned the hard way (each cost a fix round)
 
+- **GitHub cron runs hours late.** `sync.yml` is `30 13 * * *` (19:00 IST) but fires 8–15 h late,
+  often past UTC midnight. Never key a fetch on the run's own date alone; the price step catches up
+  the last 10 sessions (`backfillPrices`). `backfill:prices` has no `--env-file`: it writes local
+  PGlite unless run as `tsx --env-file=.env src/jobs/backfill-prices.ts`.
+- **INDmoney refresh token dies ~30 days after `pnpm indmoney:login`** (2026-11-12 login, dead
+  2026-12-13), whatever the refresh traffic. Last login = latest `audit_log` row `oauth AUTHORIZED`.
+
 - **`mf_sips` `step_up_by` carries no unit** (`1000` meant ₹1,000, `10` means 10%).
   `inferStepUp` reads ≤100 as percent, else rupees, and stores `step_up_inferred`.
 - **`incidents.id` is a uuid** — "latest incident" must order by `opened_at`, never `id`.

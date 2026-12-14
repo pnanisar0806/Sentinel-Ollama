@@ -41,6 +41,12 @@ Code fixes
     `insights:write` scope once; the guard refused it, and a retry granted `portfolio:read` only.
 32. [ ] **Analyse the "1% Club" Android app (owner, 2026-11-12).** Study what it offers and note anything worth
     learning for Sentinel. Study only; nothing gets built from it without owner approval.
+33. [x] (fixed 2026-12-14) **NSE prices silently stopped 2026-12-05..12-11.** GitHub fires the 19:00 IST sync
+    cron 8–15 h late, often past UTC midnight, so the step asked NSE for an unpublished "today", got 404 on both
+    files and read green. Sync now catches up the last 10 sessions via `backfillPrices`; gap backfilled on prod.
+34. [ ] **INDmoney login lasts ~30 days.** Logged in 2026-11-12 07:00 UTC; refresh refused from 2026-12-13
+    ("refresh token does not exist"). Owner re-runs `pnpm indmoney:login` (OTP + MPIN). Open: Telegram
+    reminder ~day 27 after each `oauth AUTHORIZED` audit row — owner to decide.
 
 Owner actions / decisions
 15. [x] Top up OpenRouter credit — $8 loaded 2026-11-05; first `ling-3.1-flash` OK rows in `llm_calls` (sentiment, id > 342). Note: ~10k reasoning tokens per 20-event batch, ~2 min each.

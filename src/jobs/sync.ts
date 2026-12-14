@@ -27,9 +27,10 @@ import { fetchUsdInr } from '../sources/fx.js';
 import { rateMicros } from '../money/fx.js';
 import { assessStaleness, raiseIncidents } from '../sources/staleness.js';
 import { writeSnapshot, type Source } from '../sources/types.js';
-import { downloadBhavcopy, downloadIndexSeries, ingestPrices, type BhavcopyRow, type IndexBhavcopyRow } from '../sources/bhavcopy.js';
+import { downloadBhavcopy, downloadIndexSeries, type BhavcopyRow, type IndexBhavcopyRow } from '../sources/bhavcopy.js';
 import { downloadDailyNav, ingestNavs, type NavRow } from '../sources/amfi.js';
 import { isTradingDay } from '../seed/seed-holidays.js';
+import { backfillPrices } from './backfill-prices.js';
 import { isMainModule } from '../util/main-module.js';
 import type { Purpose } from '../config/env.js';
 
@@ -57,6 +58,9 @@ type NavFetcher = () => Promise<{ rows: NavRow[] }>;
  * run still showed green, so the dead login went unseen (open list #30). A red run is what
  * makes GitHub email the owner. A market feed's failure stays logged but does not fail it.
  */
+/** Recent trading sessions the price step re-checks on every run. */
+const CATCH_UP_SESSIONS = 10;
+
 export function syncExitCode(result: { synced: readonly string[]; failed: readonly { source: string; error?: string }[] }): 0 | 1 {
   if (result.synced.length === 0) return 1;
   return result.failed.some((f) => f.source === 'indmoney' || f.source.startsWith('indmoney-')) ? 1 : 0;
@@ -144,15 +148,13 @@ if (opts.fetchFx) {
   // skip on stderr, and the staleness engine still ages the table either way.
   if (opts.fetchPrices) {
     await step('nse-bhavcopy', async () => {
-      if (!(await isTradingDay(db, businessDate))) {
-        console.error(`nse-bhavcopy skipped: ${businessDate} is not an NSE trading day`);
-        return;
-      }
-      const { equity, index } = await opts.fetchPrices!(businessDate);
-      const report = await ingestPrices(db, equity, index, opts.now);
-      if (report.unknownSymbols.length > 0) {
-        console.error(`nse-bhavcopy: ${report.unknownSymbols.length} unmapped symbols ignored`);
-      }
+      // GitHub fires the 19:00 IST cron hours late, often past UTC midnight, when "today"
+      // is a session NSE has not published yet; fetching only today then stored nothing
+      // for days on end (2026-12-05..12-11) while the step read green. So catch up every
+      // recent session that is not yet complete, today included once it is published.
+      const r = await backfillPrices(db, { endIso: businessDate, days: CATCH_UP_SESSIONS, fetchDay: opts.fetchPrices!, pauseMs: 0 });
+      const missing = r.empty.filter((d) => d !== businessDate);
+      if (missing.length > 0) console.error(`nse-bhavcopy: NSE served nothing for ${missing.join(', ')}`);
     });
   } else {
     console.error('nse-bhavcopy skipped: no price fetcher wired');
